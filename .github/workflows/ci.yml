@@ -14,8 +14,8 @@ jobs:
     env:
       NYC311_DATA_DIR: ${{ github.workspace }}/ci-data
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -25,6 +25,7 @@ jobs:
       - name: Census (skipped without key) and dbt build
         run: |
           python -m pipeline.extract_census
+          mkdir -p "$NYC311_DATA_DIR/warehouse"   # DuckDB creates the file, not its folder
           dbt build --project-dir dbt --profiles-dir dbt
       - name: Export and segment
         run: |
