@@ -10,7 +10,7 @@ import data
 import ui
 
 
-def _scorecard(eq_all, area_cat, labels, code: str) -> None:
+def _scorecard(eq_all, area_cat, labels, hoods, code: str) -> None:
     row = eq_all.set_index("geo_id").loc[code]
     ranked = eq_all.sort_values("wait_index", ascending=False).reset_index(drop=True)
     rank = int(ranked.index[ranked["geo_id"] == code][0]) + 1
@@ -23,6 +23,7 @@ def _scorecard(eq_all, area_cat, labels, code: str) -> None:
     left, right = st.columns([1, 1.35])
     with left, st.container(border=True):
         st.markdown(
+            f'<div style="font-weight:650;font-size:1.05rem">{hoods.get(code, ui.title(row["borough"]))}</div>'
             f'<div class="muted">ZIP {labels.get(code, code)} · {ui.title(row["borough"])}</div>'
             f'<div class="score-big" style="color:{color_txt}">Waits {ui.wait_phrase(row["wait_index"])}</div>'
             f'<div class="muted">than the city, for the same complaints · '
@@ -65,6 +66,7 @@ def render() -> None:
     segments = data.load("zip_segments")
     profiles = data.load("segment_profiles")
     labels = data.area_labels()
+    hoods = data.neighborhoods()
     cat = data.selected_category()
     boroughs = data.selected_boroughs()
 
@@ -81,11 +83,13 @@ def render() -> None:
     options = eq_all.sort_values("geo_id")["geo_id"].tolist()
     default = eq_all.sort_values("wait_index", ascending=False)["geo_id"].iloc[0]
     code = st.selectbox(
-        "Find your area by ZIP code", options, index=options.index(default),
-        format_func=lambda z: f"{labels.get(z, z)}  ·  {ui.title(eq_all.set_index('geo_id').loc[z, 'borough'])}",
-        help="Type a ZIP to search. Some areas combine several small ZIPs.",
+        "Find your area by ZIP code or neighborhood", options, index=options.index(default),
+        format_func=lambda z: f"{labels.get(z, z)}  ·  {hoods.get(z, '')}  ·  "
+                              f"{ui.title(eq_all.set_index('geo_id').loc[z, 'borough'])}",
+        help="Type a ZIP or a neighborhood name to search. Some areas combine several small ZIPs. "
+             "Neighborhoods are NYC Health's UHF groupings of ZIP codes.",
     )
-    _scorecard(eq_all, area_cat, labels, code)
+    _scorecard(eq_all, area_cat, labels, hoods, code)
 
     # ---- Map --------------------------------------------------------------------------
     cat_words = "all complaints" if cat == data.ALL else f"{cat.lower()} complaints"
@@ -96,12 +100,14 @@ def render() -> None:
     m["log2"] = np.log2(m["wait_index"]).clip(-ui.WAIT_CLIP, ui.WAIT_CLIP)
     m["Wait"] = m["wait_index"].map(ui.wait_phrase)
     m["ZIP"] = m["geo_id"].map(labels)
+    m["Neighborhood"] = m["geo_id"].map(hoods)
+    m["Area"] = m["Neighborhood"].fillna("") + " · ZIP " + m["ZIP"].astype(str)
     m["Borough"] = m["borough"].map(ui.title)
     fig = px.choropleth_map(
         m, geojson=data.geojson(), locations="geo_id", featureidkey="properties.modzcta",
         color="log2", color_continuous_scale=ui.DIVERGING, range_color=(-ui.WAIT_CLIP, ui.WAIT_CLIP),
         map_style="carto-positron", zoom=9.9, center={"lat": 40.703, "lon": -73.94}, opacity=0.82,
-        hover_name="ZIP", hover_data={"log2": False, "geo_id": False, "Wait": True, "Borough": True,
+        hover_name="Area", hover_data={"log2": False, "geo_id": False, "Wait": True, "Borough": True,
                                       "requests": ":,", "on_time_rate": ":.0%"},
         labels={"requests": "Requests", "on_time_rate": "On time"},
     )
@@ -113,11 +119,11 @@ def render() -> None:
     # ---- Rankings -----------------------------------------------------------------------
     ui.section("Ranking", f"All areas for {cat_words}, slowest first. Click a column header to sort.")
     t = m.sort_values("wait_index", ascending=False)[
-        ["ZIP", "Borough", "wait_index", "wait_index_ci_low", "wait_index_ci_high", "on_time_rate", "requests"]]
+        ["ZIP", "Neighborhood", "Borough", "wait_index", "wait_index_ci_low", "wait_index_ci_high", "on_time_rate", "requests"]]
     t["Waits"] = t["wait_index"].map(ui.wait_phrase)
     t["Range"] = [f"{lo:.2f}–{hi:.2f}×" for lo, hi in zip(t["wait_index_ci_low"], t["wait_index_ci_high"])]
     st.dataframe(
-        t[["ZIP", "Borough", "Waits", "wait_index", "Range", "on_time_rate", "requests"]],
+        t[["ZIP", "Neighborhood", "Borough", "Waits", "wait_index", "Range", "on_time_rate", "requests"]],
         hide_index=True, width="stretch", height=380,
         column_config={
             "wait_index": st.column_config.NumberColumn("Wait index", format="%.2f×",
@@ -144,8 +150,9 @@ def render() -> None:
         with st.expander("Which segment is each area in?"):
             s = segments.copy()
             s["ZIP"] = s["modzcta"].map(labels)
+            s["Neighborhood"] = s["modzcta"].map(hoods)
             s["Borough"] = s["borough"].map(ui.title)
-            st.dataframe(s[["ZIP", "Borough", "segment", "wait_index", "top_complaint_type"]]
+            st.dataframe(s[["ZIP", "Neighborhood", "Borough", "segment", "wait_index", "top_complaint_type"]]
                          .rename(columns={"segment": "Segment", "top_complaint_type": "Top complaint"}),
                          hide_index=True, width="stretch",
                          column_config={"wait_index": st.column_config.NumberColumn("Wait index", format="%.2f×")})

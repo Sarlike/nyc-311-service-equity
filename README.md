@@ -5,7 +5,7 @@ An end-to-end analytics project on 7.4 million NYC 311 service requests: automat
 ingestion, a tested dbt warehouse, a mix-adjusted equity metric, cohort analysis,
 neighborhood segmentation, demand forecasting, and a live dashboard.
 
-**Live dashboard: _link coming soon_** · [Findings](#key-findings) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself)
+**Live dashboard: _link coming soon_** · [One-page memo](docs/findings.md) · [Findings](#key-findings) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself)
 
 ![Map of NYC ZIP areas colored by how long residents wait compared with the city for the same complaints](docs/img/equity_map.png)
 
@@ -32,8 +32,9 @@ Data: 7,393,969 service requests, January 2025 to 7 December 2026.
 **1. Where you live changes how long you wait, even for the same problem.**
 Residents of the slowest-served 10% of ZIP areas wait **1.6× as long** as the
 fastest 10%, after adjusting for complaint mix. The slowest areas are clustered
-in southern Brooklyn and south-central Queens; ZIP 11229 (Brooklyn) waits 56% longer
-than the city for the same complaints (95% CI 54–58%).
+in southern Brooklyn and southwest Queens: Sheepshead Bay (ZIP 11229) waits 56%
+longer than the city for the same complaints (95% CI 54–58%), Woodhaven (11421)
+54% longer. Northeast Bronx (10466) waits 43% longer across 190,000 requests.
 
 **2. The Bronx gap is a police-response gap, not a housing gap.**
 Overall the Bronx waits **7% longer** than the city, and Staten Island is 23%
@@ -44,9 +45,9 @@ quality-of-life issues (1.38×) and parking (1.22×).
 
 **3. Parking complaints split the city in two.**
 Segmentation found two groups of parking-heavy areas. The 52 areas in the
-slower group wait 13% longer and close **69%** of tickets on time; the 26
-areas in the faster group close **79%** on time, with a similar share of
-parking complaints (34–36%).
+slower group wait 13% longer and close **69%** of tickets on time; the 24
+areas in the faster group close **80%** on time, with a similar share of
+parking complaints (35–36%).
 
 **4. Service slipped this year, in every borough.**
 From September to November 2026, **73.3%** of tickets were closed on time,
@@ -79,8 +80,8 @@ Written for a city operations or performance-management team:
    at 1.33× the citywide norm. Break it down by precinct to find where the
    time is lost.
 2. **Use the faster parking areas as the benchmark for the slower ones.**
-   Both groups file a similar share of parking complaints, so the 10-point
-   on-time gap (69% vs 79%) points to an operational difference worth
+   Both groups file a similar share of parking complaints, so the 11-point
+   on-time gap (69% vs 80%) points to an operational difference worth
    investigating.
 3. **Track the mix-adjusted on-time rate monthly, with an alert.**
    The year-over-year slip appeared in every borough and would be hidden by raw
@@ -114,13 +115,13 @@ flowchart LR
 | Layer | What it does | Where |
 |---|---|---|
 | **Extract / load** | Pulls 311 requests from the Socrata API into one Parquet file per month. Incremental: finished months are skipped, the trailing 2 months are re-pulled because tickets keep closing after they are opened. Retries with backoff, atomic file writes. | [`pipeline/extract_311.py`](pipeline/extract_311.py) |
-| **Data modeling** | dbt on DuckDB. Star schema: `fct_service_requests` with `dim_date`, `dim_agency`, `dim_complaint_type`, `dim_zip`. | [`dbt/models`](dbt/models) |
+| **Data modeling** | dbt on DuckDB. Star schema: `fct_service_requests` with `dim_date`, `dim_agency`, `dim_complaint_type`, `dim_zip`. | [`dbt/models`](dbt/models); neighborhood names from NYC Health's UHF ZIP groupings ([seed](dbt/seeds/zip_neighborhoods.csv)) |
 | **Data quality** | Bad values are flagged, never silently dropped. 31 dbt tests, including custom rate thresholds that fail the build if an upstream source breaks. A published scorecard shows what was found and how each problem was handled. | [`stg_311_requests.sql`](dbt/models/staging/stg_311_requests.sql), [`dq_summary.sql`](dbt/models/quality/dq_summary.sql) |
 | **KPIs** | Median and p90 time to resolve, on-time rate, backlog, auto-closure rate, mix-adjusted wait index with 95% confidence intervals. | [`mart_kpi_monthly.sql`](dbt/models/marts/mart_kpi_monthly.sql), [`mart_zip_equity.sql`](dbt/models/marts/mart_zip_equity.sql) |
 | **Cohort analysis** | Resolution curves by the month tickets were opened (like retention curves), with right-censoring handled so recent cohorts aren't understated. | [`mart_cohort_resolution.sql`](dbt/models/marts/mart_cohort_resolution.sql) |
 | **Segmentation** | k-means on each area's complaint mix, requests per resident and service level; k chosen by silhouette score with a minimum segment size; segments named automatically from their distinctive features. | [`analysis/segmentation.py`](analysis/segmentation.py) |
 | **Forecasting** | Weekly demand by complaint category, 13 weeks ahead: regression with annual Fourier terms, holiday flags and ARMA(1,1) errors. Rolling-origin backtest (3 origins × 13 weeks) against naive and seasonal-naive baselines. | [`analysis/forecast.py`](analysis/forecast.py) |
-| **Dashboard** | Streamlit + Plotly, five pages: an overview that leads with the headline finding, a ZIP-code lookup and equity map, a complaint × borough heatmap, trends/cohorts/forecast, and a data-quality page. Global borough and complaint-category filters; every chart has a "how to read this" note. | [`app/`](app) |
+| **Dashboard** | Streamlit + Plotly, five pages: an overview that leads with the headline finding, a ZIP-code and neighborhood lookup and equity map, a complaint × borough heatmap, trends/cohorts/forecast, and a data-quality page. Global borough and complaint-category filters; every chart has a "how to read this" note. | [`app/`](app) |
 | **Automation** | CI runs the whole pipeline on one month for every push; a weekly scheduled job refreshes the data and commits the updated marts. | [`.github/workflows`](.github/workflows) |
 
 ### Data quality: what the checks found

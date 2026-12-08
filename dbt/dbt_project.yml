@@ -25,6 +25,10 @@ seeds:
       +column_types:
         zip: varchar
         modzcta: varchar
+    zip_neighborhoods:
+      +column_types:
+        zip: varchar
+        neighborhood: varchar
 
 models:
   nyc311:

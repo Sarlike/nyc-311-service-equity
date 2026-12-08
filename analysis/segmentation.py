@@ -36,7 +36,8 @@ FEATURE_LABELS = {
 
 
 def build_features() -> pd.DataFrame:
-    equity = pd.read_parquet(config.MARTS_DIR / "mart_zip_equity.parquet")
+    # Sorted so k-means (fixed seed) gives the same segments however the mart rows are ordered.
+    equity = pd.read_parquet(config.MARTS_DIR / "mart_zip_equity.parquet").sort_values("modzcta", ignore_index=True)
     mix = pd.read_parquet(config.MARTS_DIR / "zip_complaint_mix.parquet")
 
     shares = mix.pivot_table(index="modzcta", columns="complaint_category", values="requests", fill_value=0)

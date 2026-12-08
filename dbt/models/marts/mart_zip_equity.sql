@@ -31,7 +31,9 @@ with per_area as (
 )
 
 select
-    lpad(modzcta::varchar, 5, '0')                                  as modzcta,
+    lpad(a.modzcta::varchar, 5, '0')                                as modzcta,
+    -- NYC Health UHF neighborhood that contains this ZIP area
+    coalesce(n.neighborhood, a.borough)              as neighborhood,
     borough,
     requests,
     kpi_eligible_requests,
@@ -49,5 +51,7 @@ select
     poverty_rate,
     renter_share,
     1000.0 * requests / nullif(population, 0)                        as requests_per_1k_residents
-from per_area
+from per_area a
+left join {{ ref('zip_neighborhoods') }} n
+    on n.zip = lpad(a.modzcta::varchar, 5, '0')
 where kpi_eligible_requests >= 300

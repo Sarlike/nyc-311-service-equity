@@ -81,6 +81,9 @@ models:
     columns:
       - name: modzcta
         data_tests: [unique, not_null]
+      - name: neighborhood
+        description: NYC Health United Hospital Fund (UHF) neighborhood containing the ZIP area.
+        data_tests: [not_null]
       - name: wait_index
         data_tests: [not_null]
 

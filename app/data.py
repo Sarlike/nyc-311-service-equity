@@ -45,6 +45,14 @@ def area_labels() -> dict[str, str]:
     return {f["properties"]["modzcta"]: f["properties"]["label"] for f in geojson()["features"]}
 
 
+def neighborhoods() -> dict[str, str]:
+    """modzcta -> NYC Health (UHF) neighborhood name."""
+    eq = load("mart_zip_equity")
+    if "neighborhood" not in eq:
+        return {}
+    return dict(zip(eq["modzcta"], eq["neighborhood"]))
+
+
 def meta() -> dict:
     m = load("metadata")
     return m.iloc[0].to_dict() if not m.empty else {}
