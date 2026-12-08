@@ -5,7 +5,7 @@ An end-to-end analytics project on 7.4 million NYC 311 service requests: automat
 ingestion, a tested dbt warehouse, a mix-adjusted equity metric, cohort analysis,
 neighborhood segmentation, demand forecasting, and a live dashboard.
 
-**Live dashboard: _link coming soon_** · [One-page memo](docs/findings.md) · [Findings](#key-findings) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself)
+**[▶ Live dashboard](https://nyc-311-equity.streamlit.app/)** · [One-page memo](docs/findings.md) · [Findings](#key-findings) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself)
 
 ![Map of NYC ZIP areas colored by how long residents wait compared with the city for the same complaints](docs/img/equity_map.png)
 
