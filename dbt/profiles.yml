@@ -1,0 +1,9 @@
+nyc311:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('NYC311_DATA_DIR', '../data') }}/warehouse/nyc311.duckdb"
+      threads: 4
+      settings:
+        memory_limit: "6GB"

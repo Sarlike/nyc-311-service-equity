@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: fct_service_requests
+    description: Fact table, one row per service request (star schema center).
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: agency
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_agency')
+                field: agency
+      - name: complaint_type
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_complaint_type')
+                field: complaint_type
+      - name: zip
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_zip')
+                field: zip
+      - name: resolution_hours
+        description: Hours from creation to closure. Null when open or closure date invalid.
+      - name: is_kpi_eligible
+        description: True for real closures (excludes auto-closures under 5 minutes).
+      - name: is_on_time
+        description: >
+          Closed within the citywide 75th-percentile time for its complaint type
+          (false if still open past that time; null for auto-closures).
+      - name: met_due_date
+        description: Closed by the agency's own due date. Rarely available (<1% of tickets).
+      - name: log_ratio_vs_city
+        description: ln(resolution_hours / citywide median for the same complaint type).
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_agency
+    columns:
+      - name: agency
+        data_tests: [unique, not_null]
+
+  - name: dim_complaint_type
+    columns:
+      - name: complaint_type
+        data_tests: [unique, not_null]
+      - name: complaint_category
+        data_tests: [not_null]
+
+  - name: dim_zip
+    columns:
+      - name: zip
+        data_tests: [unique, not_null]
+
+  - name: mart_kpi_monthly
+    description: Monthly KPIs by borough plus a CITYWIDE row.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [month, borough]
+
+  - name: mart_zip_equity
+    description: >
+      Neighborhood scorecard per modified ZCTA (ZIP area). wait_index compares
+      the area's resolution times with the citywide median for the same
+      complaint types (1.0 = typical).
+    columns:
+      - name: modzcta
+        data_tests: [unique, not_null]
+      - name: wait_index
+        data_tests: [not_null]
+
+  - name: mart_equity_by_category
+    description: Wait index by area or borough and complaint category (incl. 'All complaints').
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [geo_level, geo_id, complaint_category]
+
+  - name: mart_cohort_resolution
+    description: Share of each monthly cohort closed within N days, right-censored.
+
+  - name: mart_weekly_volume
+    description: Weekly request volume by complaint category (complete weeks only).
+
+  - name: mart_complaint_borough
+    description: Median resolution by borough for the 25 highest-volume complaint types.

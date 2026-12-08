@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_311_requests
+    description: >
+      One row per 311 service request, typed and cleaned. Bad values are nulled
+      and flagged (dq_* columns), never silently dropped.
+    columns:
+      - name: request_id
+        description: Socrata unique_key.
+        data_tests:
+          - unique
+          - not_null
+      - name: created_at
+        data_tests:
+          - not_null
+      - name: borough
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['MANHATTAN', 'BRONX', 'BROOKLYN', 'QUEENS', 'STATEN ISLAND']
+      - name: zip
+        description: 5-digit NYC ZIP, or null when the raw value was not a valid NYC ZIP.
+    # Thresholds sit well above normal levels, so a failure means the source changed.
+    data_tests:
+      - max_failure_rate:
+          name: closed_before_created_under_1pct
+          arguments:
+            condition: dq_closed_before_created
+            max_rate: 0.01
+      - max_failure_rate:
+          name: invalid_zip_under_10pct
+          arguments:
+            condition: dq_invalid_zip
+            max_rate: 0.10
+      - max_failure_rate:
+          name: missing_borough_under_5pct
+          arguments:
+            condition: dq_missing_borough
+            max_rate: 0.05
+      - max_failure_rate:
+          name: future_created_is_zero
+          arguments:
+            condition: dq_future_created
+            max_rate: 0
+      - max_failure_rate:
+          name: closed_without_date_under_2pct
+          arguments:
+            condition: dq_closed_without_date
+            max_rate: 0.02
+          config:
+            severity: warn
+
+  - name: stg_census_zcta
+    description: ACS 5-year demographics per NYC ZCTA. Empty when no Census key is set.
+    columns:
+      - name: zip
+        data_tests:
+          - unique

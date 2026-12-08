@@ -1,0 +1,12 @@
+version: 2
+
+# Raw files are read straight from Parquet with read_parquet() inside the
+# staging models, so there is no separate load step to keep in sync.
+# The files are documented here for lineage.
+#
+#   {{ var('data_dir') }}/raw/311/created_month=YYYY-MM.parquet
+#       NYC Open Data dataset erm2-nwe9, "311 Service Requests from 2010 to Present".
+#       Every column arrives as text. One file per creation month.
+#
+#   {{ var('data_dir') }}/raw/census/acs_zcta.parquet
+#       US Census ACS 5-year estimates by ZIP code tabulation area.

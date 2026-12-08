@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data: raw downloads and the warehouse are rebuilt by the pipeline.
+# data/marts and data/geo are small and committed so the dashboard works out of the box.
+data/raw/
+data/warehouse/
+data/*.log
+*.parquet.tmp
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+logs/
+
+# Secrets / local config
+.env
+.streamlit/secrets.toml
+.claude/
